@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SUJANGIRI Storage</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#667085;--line:#e5e7eb;--accent:#2563eb;--danger:#dc2626;--ok:#16a34a;--shadow:0 12px 35px rgba(15,23,42,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}.wrap{max-width:1050px;margin:auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}.auth .card{width:min(440px,100%)}.logo{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;background:#111827;color:#fff;font-size:28px;font-weight:800;margin-bottom:12px}.title{font-size:28px;font-weight:800;margin:0}.muted{color:var(--muted)}.field{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);margin-top:7px}.row{margin:13px 0}.btn{border:0;border-radius:11px;padding:11px 15px;background:var(--accent);color:#fff;font-weight:700}.btn.secondary{background:#eef2ff;color:#1e40af}.btn.danger{background:#fee2e2;color:#991b1b}.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.auth-tabs{display:flex;gap:8px;margin:20px 0 12px}.auth-tabs button{flex:1}.msg{padding:10px 12px;border-radius:10px;background:#f1f5f9;margin:12px 0;font-size:14px}.msg.ok{background:#dcfce7;color:#166534}.msg.err{background:#fee2e2;color:#991b1b}
+header{position:sticky;top:0;z-index:10;background:rgba(244,247,251,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}.head{max-width:1050px;margin:auto;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800}.head small{display:block;color:var(--muted);font-weight:500;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{margin:18px 0;background:linear-gradient(135deg,#111827,#1d4ed8);color:#fff;border-radius:20px;padding:22px}.hero h2{margin:0 0 5px}.actions{display:flex;gap:9px;flex-wrap:wrap}.upload{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.drop{border:2px dashed #cbd5e1;border-radius:14px;padding:22px;text-align:center;background:#f8fafc}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0}.stat{padding:15px;border:1px solid var(--line);border-radius:14px}.stat b{font-size:22px;display:block}.files{margin-top:15px}.file{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.file:last-child{border-bottom:0}.fname{font-weight:700;word-break:break-word}.meta{font-size:12px;color:var(--muted);margin-top:3px}.file-actions{display:flex;gap:7px;flex-shrink:0}.progress{height:9px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:10px}.progress>div{height:100%;width:0;background:#22c55e;transition:width .15s}.empty{text-align:center;color:var(--muted);padding:35px 10px}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}.spin{animation:spin 1s linear infinite;display:inline-block}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:650px){.wrap{padding:12px}.upload{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.file{align-items:flex-start}.file-actions{flex-direction:column}.head{padding:11px 12px}.hero{padding:18px}}
+</style>
+</head>
+<body>
+<section id="authView" class="auth">
+  <div class="card">
+    <div class="logo">S</div>
+    <h1 class="title">SUJANGIRI Storage</h1>
+    <p class="muted">Private cloud storage with secure login.</p>
+    <div class="auth-tabs"><button id="loginTab" class="btn" onclick="showAuth('login')">Login</button><button id="signupTab" class="btn ghost" onclick="showAuth('signup')">Create account</button></div>
+    <form id="authForm" onsubmit="handleAuth(event)">
+      <div class="row"><label>Email</label><input id="email" class="field" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+      <div class="row"><label>Password</label><input id="password" class="field" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
+      <button id="authBtn" class="btn" style="width:100%" type="submit">Login</button>
+    </form>
+    <button id="forgotBtn" class="btn ghost" style="width:100%;margin-top:10px" onclick="forgotPassword()">Forgot password?</button>
+    <div id="resetBox" class="hidden" style="margin-top:14px">
+      <div class="row"><label>New password</label><input id="newPassword" class="field" type="password" minlength="6" placeholder="At least 6 characters"></div>
+      <button class="btn" style="width:100%" onclick="updatePassword()">Set new password</button>
+    </div>
+    <div id="authMsg" class="msg hidden"></div>
+  </div>
+</section>
+
+<div id="appView" class="hidden">
+<header><div class="head"><div><div class="brand">☁️ SUJANGIRI Storage</div><small id="userEmail"></small></div><div class="actions"><button class="btn ghost" onclick="refreshFiles()">↻ Refresh</button><button class="btn danger" onclick="logout()">Logout</button></div></div></header>
+<main class="wrap">
+  <section class="hero"><h2>Your private storage</h2><p style="margin:0 0 14px;opacity:.85">Upload, download and delete your own files.</p><div class="actions"><label class="btn" for="fileInput">⬆️ Choose files</label><input id="fileInput" class="hidden" type="file" multiple onchange="uploadSelected(event)"></div><div id="uploadProgress" class="hidden"><div class="progress"><div id="progressBar"></div></div><small id="progressText">Uploading…</small></div></section>
+  <section class="stats"><div class="stat"><span class="muted">Files</span><b id="fileCount">0</b></div><div class="stat"><span class="muted">Used</span><b id="usedSize">0 B</b></div><div class="stat"><span class="muted">Bucket</span><b>SUJANGIRI</b></div></section>
+  <section class="card"><div class="topline"><div><h2 style="margin:0">My files</h2><p class="muted" style="margin:4px 0 0">Only your account can manage these files.</p></div></div><div id="fileList" class="files"><div class="empty">Loading files…</div></div></section>
+</main></div>
+
+<script>
+const SUPABASE_URL = 'https://tlmbphmgqwdginizbkcn.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z1dhXFz-kX83Q7OktwUC3w_yB5-elDb';
+const BUCKET = 'SUJANGIRI';
+const { createClient } = supabase;
+const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let mode='login', currentUser=null, filesCache=[];
+
+const $=id=>document.getElementById(id);
+function showAuth(m){mode=m;$('loginTab').className=m==='login'?'btn':'btn ghost';$('signupTab').className=m==='signup'?'btn':'btn ghost';$('authBtn').textContent=m==='login'?'Login':'Create account';$('forgotBtn').classList.toggle('hidden',m!=='login');clearMsg();}
+function setMsg(text,type=''){const e=$('authMsg');e.textContent=text;e.className='msg '+(type||'');e.classList.remove('hidden')}
+function clearMsg(){ $('authMsg').classList.add('hidden') }
+function friendly(e){return e?.message||'Something went wrong. Please try again.'}
+async function handleAuth(ev){ev.preventDefault();clearMsg();const email=$('email').value.trim(),password=$('password').value;const btn=$('authBtn');btn.disabled=true;btn.textContent='Please wait…';try{if(mode==='login'){const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;setMsg('Login successful.','ok')}else{const {data,error}=await client.auth.signUp({email,password});if(error)throw error;if(data.session){setMsg('Account created.','ok')}else{setMsg('Account created. Check your email to confirm your account, then log in.','ok');showAuth('login')}}}catch(e){setMsg(friendly(e),'err')}finally{btn.disabled=false;btn.textContent=mode==='login'?'Login':'Create account'}}
+async function forgotPassword(){const email=$('email').value.trim();if(!email)return setMsg('Enter your email first.','err');try{const redirectTo=window.location.origin+window.location.pathname;const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});if(error)throw error;setMsg('Password reset email sent. Check your inbox/spam.','ok')}catch(e){setMsg(friendly(e),'err')}}
+async function updatePassword(){const password=$('newPassword').value;if(password.length<6)return setMsg('Password must be at least 6 characters.','err');try{const {error}=await client.auth.updateUser({password});if(error)throw error;$('newPassword').value='';$('resetBox').classList.add('hidden');setMsg('Password changed successfully. You can now log in.','ok');await client.auth.signOut()}catch(e){setMsg(friendly(e),'err')}}
+async function logout(){await client.auth.signOut()}
+function fmt(n){if(!n)return '0 B';const u=['B','KB','MB','GB','TB'];let i=0,x=n;while(x>=1024&&i<u.length-1){x/=1024;i++}return `${x.toFixed(i?1:0)} ${u[i]}`}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+function filePath(name){return `${currentUser.id}/${name}`}
+async function refreshFiles(){if(!currentUser)return;$('fileList').innerHTML='<div class="empty">Loading files…</div>';const {data,error}=await client.storage.from(BUCKET).list(currentUser.id,{limit:1000,sortBy:{column:'name',order:'asc'}});if(error){$('fileList').innerHTML=`<div class="empty">${safe(error.message)}</div>`;return}filesCache=(data||[]).filter(x=>x.name&&!x.id?.startsWith('.'));renderFiles()}
+function renderFiles(){let total=filesCache.reduce((a,f)=>a+(f.metadata?.size||0),0);$('fileCount').textContent=filesCache.length;$('usedSize').textContent=fmt(total);if(!filesCache.length){$('fileList').innerHTML='<div class="empty">No files yet. Tap “Choose files” to upload your first file.</div>';return}$('fileList').innerHTML=filesCache.map((f,i)=>`<div class="file"><div><div class="fname">📄 ${safe(f.name)}</div><div class="meta">${fmt(f.metadata?.size||0)} • ${f.updated_at?new Date(f.updated_at).toLocaleString():''}</div></div><div class="file-actions"><button class="btn secondary" onclick="downloadFile(${i})">Download</button><button class="btn danger" onclick="deleteFile(${i})">Delete</button></div></div>`).join('')}
+async function uploadSelected(ev){const selected=[...ev.target.files];ev.target.value='';if(!selected.length||!currentUser)return;$('uploadProgress').classList.remove('hidden');for(let i=0;i<selected.length;i++){const f=selected[i];$('progressText').textContent=`Uploading ${i+1}/${selected.length}: ${f.name}`;$('progressBar').style.width=`${Math.round(i/selected.length*100)}%`;let name=f.name.replace(/[^a-zA-Z0-9._() -]/g,'_');if(name.length>150)name=name.slice(-150);const path=filePath(name);const {error}=await client.storage.from(BUCKET).upload(path,f,{upsert:true,contentType:f.type||'application/octet-stream'});if(error){alert(`Upload failed for ${f.name}: ${error.message}`)}}$('progressBar').style.width='100%';$('progressText').textContent='Upload complete';setTimeout(()=>$('uploadProgress').classList.add('hidden'),700);await refreshFiles()}
+async function downloadFile(i){const f=filesCache[i];if(!f)return;const {data,error}=await client.storage.from(BUCKET).createSignedUrl(filePath(f.name),60);if(error)return alert(error.message);location.href=data.signedUrl}
+async function deleteFile(i){const f=filesCache[i];if(!f)return;if(!confirm(`Delete “${f.name}”?`))return;const {error}=await client.storage.from(BUCKET).remove([filePath(f.name)]);if(error)return alert(error.message);await refreshFiles()}
+function showApp(session){currentUser=session.user;$('authView').classList.add('hidden');$('appView').classList.remove('hidden');$('userEmail').textContent=currentUser.email||'';refreshFiles()}
+function showLogin(){currentUser=null;$('appView').classList.add('hidden');$('authView').classList.remove('hidden');showAuth('login')}
+client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showLogin();$('resetBox').classList.remove('hidden');$('forgotBtn').classList.add('hidden');$('authBtn').classList.add('hidden');$('authForm').classList.add('hidden');setMsg('Enter your new password below.','ok');return}if(session)showApp(session);else showLogin()});
+(async()=>{const {data}=await client.auth.getSession();if(data.session)showApp(data.session);else showLogin()})();
+</script>
+</body>
+</html>
